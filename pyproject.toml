@@ -1,11 +1,12 @@
 [project]
 name = "apm-proxy"
 version = "0.1.1"
-description = "Typed Elastic APM proxy with NDJSON logging and forwarding"
-readme="readme.md"
+description = "Typed Elastic APM proxy with NDJSON logging, forwarding, grouping, and debugging"
+readme = "README.md"
 requires-python = ">=3.10"
-keywords = ["elastic", "apm", "proxy", "ndjson", "observability"]
+keywords = ["elastic", "apm", "proxy", "ndjson", "observability", "fastapi", "telemetry"]
 license = { text = "MIT" }
+
 urls = { 
     "Homepage" = "https://github.com/kesi03/apm-proxy",
     "Source" = "https://github.com/kesi03/apm-proxy",
