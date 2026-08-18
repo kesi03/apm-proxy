@@ -1,14 +1,3 @@
-Here it is, Kester — the **complete, up‑to‑date `README.md`**, fully aligned with your latest architecture:
-
-- Supports **custom `.env` path**
-- Supports **sectioned TOML config**
-- Documents **typed NDJSON models**
-- Documents **Rich logging**, file logging, and log levels
-- Documents **all CLI flags**
-- Clean, professional, production‑ready
-
----
-
 # **APM Proxy — Typed Elastic APM NDJSON Proxy**
 
 A fully typed, FastAPI‑based Elastic APM proxy that can:
