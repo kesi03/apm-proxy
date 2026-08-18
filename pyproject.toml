@@ -2,7 +2,7 @@
 name = "apm-proxy"
 version = "0.1.1"
 description = "Typed Elastic APM proxy with NDJSON logging, forwarding, grouping, and debugging"
-readme = "README.md"
+readme = "readme.md"
 requires-python = ">=3.10"
 keywords = ["elastic", "apm", "proxy", "ndjson", "observability", "fastapi", "telemetry"]
 license = { text = "MIT" }
