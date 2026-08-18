@@ -1,22 +1,12 @@
 [project]
 name = "apm-proxy"
-version = "0.1.0"
+version = "0.1.1"
 description = "Typed Elastic APM proxy with NDJSON logging and forwarding"
 requires-python = ">=3.10"
-
-dependencies = [
-    "fastapi",
-    "uvicorn[standard]",
-    "python-dotenv",
-    "requests",
-    "pydantic>=2.0",
-    "rich",
-    "httpx",
-    "tomli; python_version<'3.11'"
-]
+dependencies = [ "fastapi", "uvicorn[standard]", "python-dotenv", "requests", "pydantic>=2.0", "rich", "httpx", "tomli; python_version<'3.11'",]
 
 [project.scripts]
 apm-proxy = "apm_proxy.__main__:main"
 
 [tool.setuptools]
-packages = ["apm_proxy"]
+packages = [ "apm_proxy",]
