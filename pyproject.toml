@@ -1,27 +1,22 @@
 [project]
 name = "apm-proxy"
-version = "0.1.1"
+version = "0.1.2"
 description = "Typed Elastic APM proxy with NDJSON logging, forwarding, grouping, and debugging"
 readme = "readme.md"
 requires-python = ">=3.10"
-keywords = ["elastic", "apm", "proxy", "ndjson", "observability", "fastapi", "telemetry"]
-license = { text = "MIT" }
+keywords = [ "elastic", "apm", "proxy", "ndjson", "observability", "fastapi", "telemetry",]
+dependencies = [ "fastapi", "uvicorn[standard]", "python-dotenv", "requests", "pydantic>=2.0", "rich", "httpx", "tomli; python_version<'3.11'",]
 
-urls = { "Homepage" = "https://github.com/kesi03/apm-proxy", "Source" = "https://github.com/kesi03/apm-proxy", "Issues" = "https://github.com/kesi03/apm-proxy/issues" }
+[project.license]
+text = "MIT"
 
-dependencies = [
-    "fastapi",
-    "uvicorn[standard]",
-    "python-dotenv",
-    "requests",
-    "pydantic>=2.0",
-    "rich",
-    "httpx",
-    "tomli; python_version<'3.11'"
-]
+[project.urls]
+Homepage = "https://github.com/kesi03/apm-proxy"
+Source = "https://github.com/kesi03/apm-proxy"
+Issues = "https://github.com/kesi03/apm-proxy/issues"
 
 [project.scripts]
 apm-proxy = "apm_proxy.__main__:main"
 
 [tool.setuptools]
-packages = ["apm_proxy"]
+packages = [ "apm_proxy",]
