@@ -15,10 +15,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, help="Override port")
     parser.add_argument("--reload", action="store_true")
 
-    # NEW: custom .env file
     parser.add_argument("--env", type=str, help="Path to .env file")
-
-    # NEW: TOML config file
     parser.add_argument("--config", type=str, help="Path to TOML config file")
 
     args = parser.parse_args()

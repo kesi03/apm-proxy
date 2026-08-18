@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import os
 import tomllib
 
@@ -27,6 +27,8 @@ class ProxyConfig:
 
     port: int
 
+    group_headers: List[str]
+
     @classmethod
     def from_sources(
         cls,
@@ -34,13 +36,11 @@ class ProxyConfig:
         toml_path: Optional[Path] = None,
     ) -> "ProxyConfig":
 
-        # Load .env (default or custom)
         if env_path:
             load_dotenv(env_path)
         else:
             load_dotenv()
 
-        # Load TOML if provided
         toml_data: Dict[str, Any] = {}
         if toml_path and toml_path.exists():
             with toml_path.open("rb") as f:
@@ -51,14 +51,12 @@ class ProxyConfig:
                 return toml_data[section][key]
             return default
 
-        # APM server
         apm_server = toml_get("apm_server", "url", os.getenv("APM_SERVER"))
         apm_token = toml_get("apm_server", "token", os.getenv("APM_TOKEN"))
         forward_enabled = bool(
             toml_get("apm_server", "forward", os.getenv("APM_FORWARD", "false").lower() == "true")
         )
 
-        # Logs
         save_enabled = bool(
             toml_get("logs", "save", os.getenv("APM_SAVE", "true").lower() == "true")
         )
@@ -69,12 +67,10 @@ class ProxyConfig:
 
         log_prefix = toml_get("logs", "prefix", os.getenv("APM_LOG_PREFIX", "events"))
 
-        # Console
         print_payloads = bool(
             toml_get("console", "print_payloads", os.getenv("APM_PRINT", "false").lower() == "true")
         )
 
-        # Logging
         log_level = str(
             toml_get("logging", "level", os.getenv("APM_LOG_LEVEL", "INFO"))
         ).upper()
@@ -86,10 +82,20 @@ class ProxyConfig:
         log_file_raw = toml_get("logging", "file", os.getenv("APM_LOG_FILE"))
         log_file = Path(log_file_raw).resolve() if log_file_raw else None
 
-        # Proxy server
         port = int(
             toml_get("proxy_server", "port", os.getenv("APM_PORT", "8200"))
         )
+
+        # Grouping headers
+        env_headers = os.getenv("APM_GROUP_HEADERS", "")
+        env_list = [h.strip() for h in env_headers.split(",") if h.strip()]
+
+        toml_list = toml_get("grouping", "headers", env_list)
+
+        if isinstance(toml_list, str):
+            toml_list = [h.strip() for h in toml_list.split(",") if h.strip()]
+
+        group_headers = toml_list or ["X-APM-Transaction-ID", "X-APM-Span-ID"]
 
         return cls(
             apm_server=apm_server,
@@ -103,4 +109,5 @@ class ProxyConfig:
             log_to_file=log_to_file,
             log_file=log_file,
             port=port,
+            group_headers=group_headers,
         )

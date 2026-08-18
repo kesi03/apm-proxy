@@ -1,1 +1,4 @@
 apm_proxy.egg-info/
+apm_logs
+apm_proxy/__pycache__/
+.env

@@ -1,7 +1,7 @@
 [apm_server]
 url = "https://apm.example.com"
 token = "secret-token"
-forward = true
+forward = false
 
 [logs]
 save = true
@@ -18,3 +18,7 @@ file = "apm_proxy.log"
 
 [proxy_server]
 port = 8200
+
+[grouping]
+headers = ["X-APM-Transaction-ID", "X-APM-Span-ID"]
+
