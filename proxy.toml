@@ -1,0 +1,20 @@
+[apm_server]
+url = "https://apm.example.com"
+token = "secret-token"
+forward = true
+
+[logs]
+save = true
+save_dir = "./apm_logs"
+prefix = "events"
+
+[console]
+print_payloads = false
+
+[logging]
+level = "INFO"
+to_file = true
+file = "apm_proxy.log"
+
+[proxy_server]
+port = 8200
