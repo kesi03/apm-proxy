@@ -1,15 +1,24 @@
 # **APM Proxy — Typed Elastic APM NDJSON Proxy**
 
-A fully typed, FastAPI‑based Elastic APM proxy that can:
+A fully typed, FastAPI‑based Elastic APM proxy designed for **debugging**, **observability pipelines**, **traffic inspection**, and **local/offline APM analysis**.  
+It acts as a drop‑in replacement for the Elastic APM intake API, with powerful enhancements:
 
-- Capture **NDJSON** events to disk  
-- Forward events to a real Elastic APM server  
-- Parse events into **typed Pydantic models**  
-- Provide **colored Rich logging**, optional file logging  
-- Load configuration from **`.env`**, **custom `.env`**, or **TOML**  
-- Run as a packaged CLI tool (`apm-proxy`)  
+### ⭐ Core Features
+- **Full NDJSON capture** — persist raw APM events to disk for replay, audit, or offline analysis  
+- **Header‑aware grouping** — group events by transaction, span, trace, or custom headers  
+- **Full header forwarding** — preserves `traceparent`, `X-APM-*`, and all custom headers  
+- **Typed Pydantic models** — parse NDJSON into structured Python objects  
+- **Configurable logging** — console logging, file logging, and debug dumps  
+- **Flexible configuration** — `.env`, custom `.env`, or structured TOML  
+- **CLI runner** — `apm-proxy` command with reload, port override, and config selection  
+- **Drop‑in APM intake compatibility** — forwards to Elastic APM or runs in capture‑only mode  
+- **Zero‑config development mode** — instant startup with sensible defaults  
+- **Safe offline mode** — inspect APM traffic without forwarding anything  
+- **Full request header printing** — see exactly what your APM agents send  
+- **Span + transaction correlation** — reconstruct traces from NDJSON  
+- **Supports browser, Node, Python, Go, Java APM agents**  
 
-This proxy is ideal for debugging, observability pipelines, offline analysis, and APM traffic inspection.
+This proxy is ideal for **debugging distributed traces**, **reverse‑engineering APM agents**, **building custom telemetry pipelines**, and **capturing APM traffic in development**.
 
 ---
 
@@ -66,8 +75,6 @@ APM_PORT=8200
 
 ### **B. Custom `.env` file**
 
-You can point to any `.env` file:
-
 ```bash
 apm-proxy --env /path/to/custom.env
 ```
@@ -75,8 +82,6 @@ apm-proxy --env /path/to/custom.env
 ---
 
 ### **C. TOML configuration (recommended)**
-
-The proxy supports a structured TOML configuration with headings:
 
 ```toml
 [apm_server]
@@ -96,6 +101,9 @@ print_payloads = false
 level = "INFO"
 to_file = true
 file = "apm_proxy.log"
+
+[grouping]
+headers = ["X-APM-Transaction-ID", "X-APM-Span-ID"]
 
 [proxy_server]
 port = 8200
@@ -122,7 +130,7 @@ apm-proxy --env base.env --config prod.toml --port 9999
 
 ---
 
-## **3. How to Start With Different Settings**
+## **3. Startup Modes**
 
 ### **Default startup**
 
@@ -150,7 +158,7 @@ apm-proxy --config config.toml
 
 ---
 
-### **Override port via CLI**
+### **Override port**
 
 ```bash
 apm-proxy --port 9000
@@ -167,8 +175,6 @@ apm-proxy --reload
 ---
 
 ### **Print raw NDJSON payloads**
-
-In `.env`:
 
 ```env
 APM_PRINT=true
@@ -209,13 +215,14 @@ The proxy parses NDJSON events into typed Pydantic models:
 - `Metadata`
 - `NdjsonEvent` (generic wrapper)
 
-This allows:
+This enables:
 
 - Deterministic inspection  
 - Enrichment  
 - Filtering  
 - Routing  
 - Debugging  
+- Custom processing pipelines  
 
 Example:
 
@@ -226,7 +233,7 @@ if event.is_transaction():
 
 ---
 
-## **5. Logging**
+## **5. Logging & Debugging**
 
 The proxy uses **Rich** for colored logs:
 
@@ -234,6 +241,9 @@ The proxy uses **Rich** for colored logs:
 - Pretty tracebacks  
 - Optional file logging  
 - Log levels from `.env` or TOML  
+- Full header dumps  
+- Grouping header dumps  
+- NDJSON payload dumps  
 
 ### **Log settings**
 
@@ -253,9 +263,30 @@ print_payloads = true
 
 ---
 
-## **6. Dependencies**
+## **6. NDJSON Capture**
 
-Your project uses:
+Captured NDJSON is written with contextual headers:
+
+```
+# ---- Received: 2026-08-18T09:15:12.123Z ----
+# ---- X-APM-Transaction-ID: abc123 ----
+# ---- X-APM-Span-ID: def456 ----
+{"metadata": ...}
+{"transaction": ...}
+{"span": ...}
+```
+
+This makes it ideal for:
+
+- replay  
+- offline analysis  
+- debugging  
+- trace reconstruction  
+- custom pipelines  
+
+---
+
+## **7. Dependencies**
 
 ```toml
 dependencies = [
@@ -265,6 +296,7 @@ dependencies = [
   "requests",
   "pydantic>=2.0",
   "rich",
+  "httpx",
   "tomli; python_version<'3.11'"
 ]
 ```
@@ -279,11 +311,12 @@ dependencies = [
 | **requests** | Forwarding NDJSON |
 | **pydantic>=2.0** | Typed NDJSON models |
 | **rich** | Colored logs |
+| **httpx** | Async forwarding |
 | **tomllib / tomli** | TOML config support |
 
 ---
 
-## **7. CLI Summary**
+## **8. CLI Summary**
 
 | Flag | Description |
 |------|-------------|
@@ -292,3 +325,4 @@ dependencies = [
 | `--port N` | Override port |
 | `--reload` | Enable auto‑reload |
 
+---
