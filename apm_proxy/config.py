@@ -13,6 +13,10 @@ from dotenv import load_dotenv
 class ProxyConfig:
     apm_server: Optional[str]
     apm_token: Optional[str]
+
+    # NEW: OTLP forwarding target
+    otlp_server: Optional[str]
+
     forward_enabled: bool
 
     save_dir: Path
@@ -51,12 +55,18 @@ class ProxyConfig:
                 return toml_data[section][key]
             return default
 
+        # APM (NDJSON)
         apm_server = toml_get("apm_server", "url", os.getenv("APM_SERVER"))
         apm_token = toml_get("apm_server", "token", os.getenv("APM_TOKEN"))
+
+        # NEW: OTLP collector
+        otlp_server = toml_get("otlp", "url", os.getenv("OTLP_SERVER"))
+
         forward_enabled = bool(
             toml_get("apm_server", "forward", os.getenv("APM_FORWARD", "false").lower() == "true")
         )
 
+        # Saving
         save_enabled = bool(
             toml_get("logs", "save", os.getenv("APM_SAVE", "true").lower() == "true")
         )
@@ -71,6 +81,7 @@ class ProxyConfig:
             toml_get("console", "print_payloads", os.getenv("APM_PRINT", "false").lower() == "true")
         )
 
+        # Logging
         log_level = str(
             toml_get("logging", "level", os.getenv("APM_LOG_LEVEL", "INFO"))
         ).upper()
@@ -82,6 +93,7 @@ class ProxyConfig:
         log_file_raw = toml_get("logging", "file", os.getenv("APM_LOG_FILE"))
         log_file = Path(log_file_raw).resolve() if log_file_raw else None
 
+        # Port
         port = int(
             toml_get("proxy_server", "port", os.getenv("APM_PORT", "8200"))
         )
@@ -100,6 +112,7 @@ class ProxyConfig:
         return cls(
             apm_server=apm_server,
             apm_token=apm_token,
+            otlp_server=otlp_server,
             forward_enabled=forward_enabled,
             save_dir=save_dir,
             save_enabled=save_enabled,

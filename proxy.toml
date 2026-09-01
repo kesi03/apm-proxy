@@ -1,24 +1,56 @@
+# ============================
+# Elastic APM NDJSON intake
+# ============================
 [apm_server]
-url = "https://apm.example.com"
-token = "secret-token"
-forward = false
+url   = "https://your-apm-server.elastic.cloud"
+token = "YOUR_APM_API_KEY"
+forward = true
 
+
+# ============================
+# OTLP Collector (traces/metrics/logs)
+# ============================
+[otlp]
+url = "http://your-otlp-collector:4318"
+
+
+# ============================
+# Logging of incoming payloads
+# ============================
 [logs]
 save = true
 save_dir = "./apm_logs"
 prefix = "events"
 
+
+# ============================
+# Console debugging
+# ============================
 [console]
 print_payloads = false
 
+
+# ============================
+# File logging
+# ============================
 [logging]
 level = "INFO"
-to_file = true
-file = "apm_proxy.log"
+to_file = false
+file = "./proxy.log"
 
+
+# ============================
+# Proxy server settings
+# ============================
 [proxy_server]
 port = 8200
 
-[grouping]
-headers = ["X-APM-Transaction-ID", "X-APM-Span-ID"]
 
+# ============================
+# Grouping headers
+# ============================
+[grouping]
+headers = [
+    "X-APM-Transaction-ID",
+    "X-APM-Span-ID"
+]

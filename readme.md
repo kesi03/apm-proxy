@@ -12,6 +12,7 @@ It acts as a drop‑in replacement for the Elastic APM intake API, with powerful
 - **Flexible configuration** — `.env`, custom `.env`, or structured TOML  
 - **CLI runner** — `apm-proxy` command with reload, port override, and config selection  
 - **Drop‑in APM intake compatibility** — forwards to Elastic APM or runs in capture‑only mode  
+- **Real User Monitoring (RUM) intake compatibility** — supports `/intake/v2/rum/events`
 - **Zero‑config development mode** — instant startup with sensible defaults  
 - **Safe offline mode** — inspect APM traffic without forwarding anything  
 - **Full request header printing** — see exactly what your APM agents send  
@@ -69,6 +70,10 @@ APM_LOG_TO_FILE=true
 APM_LOG_FILE=apm_proxy.log
 
 APM_PORT=8200
+
+# Optional corporate proxy settings (also supported in lowercase)
+HTTP_PROXY=http://proxy.example.com:8080
+HTTPS_PROXY=http://proxy.example.com:8080
 ```
 
 ---
@@ -108,6 +113,10 @@ headers = ["X-APM-Transaction-ID", "X-APM-Span-ID"]
 [proxy_server]
 port = 8200
 ```
+
+Outbound forwarding honors the standard `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`
+environment variables. These variables can be set in the shell or in the `.env` file
+before starting the proxy.
 
 Start with TOML:
 
@@ -214,6 +223,9 @@ The proxy parses NDJSON events into typed Pydantic models:
 - `Metricset`
 - `Metadata`
 - `NdjsonEvent` (generic wrapper)
+
+Browser RUM agents can send NDJSON to `/intake/v2/rum/events`; those payloads are
+captured and forwarded like regular APM events.
 
 This enables:
 

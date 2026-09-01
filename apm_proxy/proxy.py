@@ -16,6 +16,10 @@ from dotenv import load_dotenv
 class ProxyConfig:
     apm_server: Optional[str]
     apm_token: Optional[str]
+
+    # OTLP forwarding target
+    otlp_server: Optional[str]
+
     forward_enabled: bool
 
     save_dir: Path
@@ -30,7 +34,6 @@ class ProxyConfig:
 
     port: int
 
-    # NEW: configurable grouping headers
     group_headers: List[str]
 
     @classmethod
@@ -57,6 +60,9 @@ class ProxyConfig:
 
         apm_server = toml_get("apm_server", "url", os.getenv("APM_SERVER"))
         apm_token = toml_get("apm_server", "token", os.getenv("APM_TOKEN"))
+
+        otlp_server = toml_get("otlp", "url", os.getenv("OTLP_SERVER"))
+
         forward_enabled = bool(
             toml_get("apm_server", "forward", os.getenv("APM_FORWARD", "false").lower() == "true")
         )
@@ -90,7 +96,6 @@ class ProxyConfig:
             toml_get("proxy_server", "port", os.getenv("APM_PORT", "8200"))
         )
 
-        # NEW: grouping headers from env or TOML
         env_headers = os.getenv("APM_GROUP_HEADERS", "")
         env_list = [h.strip() for h in env_headers.split(",") if h.strip()]
 
@@ -104,6 +109,7 @@ class ProxyConfig:
         return cls(
             apm_server=apm_server,
             apm_token=apm_token,
+            otlp_server=otlp_server,
             forward_enabled=forward_enabled,
             save_dir=save_dir,
             save_enabled=save_enabled,
@@ -116,6 +122,7 @@ class ProxyConfig:
             group_headers=group_headers,
         )
 
+
 def write_debug_log(config: ProxyConfig, text: str):
     if config.log_to_file and config.log_file:
         try:
@@ -125,27 +132,19 @@ def write_debug_log(config: ProxyConfig, text: str):
             print(f"[APM Proxy] Failed to write log file: {e}")
 
 
-# ---------------------------------------------------------
-# FastAPI app factory (your structure, enhanced)
-# ---------------------------------------------------------
-
 def create_app(config: ProxyConfig) -> FastAPI:
-    app = FastAPI(title="Elastic APM NDJSON Proxy")
+    app = FastAPI(title="Elastic APM Proxy (NDJSON + OTLP)")
 
-    @app.post("/intake/v2/events")
-    async def intake(request: Request) -> Response:
+    async def handle_ndjson(request: Request, intake_path: str, event_kind: str) -> Response:
         ndjson = await request.body()
 
-        # NEW: extract grouping headers
         header_values = {
             h: request.headers.get(h, "unknown")
             for h in config.group_headers
         }
 
-        # NEW: print ALL headers for debugging
         debug_lines = []
-
-        debug_lines.append("\n--- Incoming APM Request Headers ---")
+        debug_lines.append(f"\n--- Incoming {event_kind.upper()} NDJSON Headers ---")
         for k, v in request.headers.items():
             debug_lines.append(f"{k}: {v}")
 
@@ -158,36 +157,118 @@ def create_app(config: ProxyConfig) -> FastAPI:
 
         debug_output = "\n".join(debug_lines)
 
-        # Print to console if enabled
         if config.print_payloads:
             print(debug_output)
 
-        # Write to log file if enabled
         write_debug_log(config, debug_output)
 
-        # Save payloads
         if config.save_enabled:
-            file_path = config.save_dir / f"{config.log_prefix}.ndjson"
+            file_name = (
+                f"{config.log_prefix}.ndjson"
+                if event_kind == "events"
+                else f"{config.log_prefix}_{event_kind}.ndjson"
+            )
+            file_path = config.save_dir / file_name
             timestamp = datetime.now(timezone.utc).isoformat()
-
             with file_path.open("ab") as f:
                 f.write(f"# ---- Received: {timestamp} ----\n".encode())
                 for h, v in header_values.items():
                     f.write(f"# ---- {h}: {v} ----\n".encode())
                 f.write(ndjson + b"\n\n")
 
-        # Forward to Elastic APM
+        # Forward NDJSON to Elastic APM
         if config.forward_enabled and config.apm_server:
-            async with httpx.AsyncClient() as client:
-                headers = {
-                    "Content-Type": "application/x-ndjson",
-                }
+
+            print(f"[APM Proxy] Forwarding {event_kind.upper()} NDJSON → {config.apm_server}{intake_path}")
+
+            async with httpx.AsyncClient(trust_env=True) as client:
+                headers = {"Content-Type": "application/x-ndjson"}
                 if config.apm_token:
                     headers["Authorization"] = f"ApiKey {config.apm_token}"
 
                 resp = await client.post(
-                    f"{config.apm_server}/intake/v2/events",
+                    f"{config.apm_server}{intake_path}",
                     content=ndjson,
+                    headers=headers,
+                )
+                return Response(
+                    content=resp.content,
+                    status_code=resp.status_code,
+                    media_type=resp.headers.get("Content-Type", "application/json"),
+                )
+
+        return JSONResponse({"accepted": 1})
+
+    # ---------------------------------------------------------
+    # NDJSON intake → Elastic APM
+    # ---------------------------------------------------------
+    @app.post("/intake/v2/events")
+    async def intake(request: Request) -> Response:
+        return await handle_ndjson(request, "/intake/v2/events", "events")
+
+    # ---------------------------------------------------------
+    # Real User Monitoring intake → Elastic APM
+    # ---------------------------------------------------------
+    @app.post("/intake/v2/rum/events")
+    async def rum_intake(request: Request) -> Response:
+        return await handle_ndjson(request, "/intake/v2/rum/events", "rum")
+
+    # ---------------------------------------------------------
+    # OTLP → OTLP_SERVER (NOT Elastic APM)
+    # ---------------------------------------------------------
+    @app.post("/v1/{kind}")
+    async def otlp_unified(kind: str, request: Request) -> Response:
+        body = await request.body()
+
+        header_values = {
+            h: request.headers.get(h, "unknown")
+            for h in config.group_headers
+        }
+
+        debug_lines = []
+        debug_lines.append(f"\n--- Incoming OTLP /v1/{kind} Headers ---")
+        for k, v in request.headers.items():
+            debug_lines.append(f"{k}: {v}")
+
+        debug_lines.append("\n--- Grouping Headers ---")
+        for h, v in header_values.items():
+            debug_lines.append(f"{h}: {v}")
+
+        debug_lines.append("\n--- OTLP Payload (binary/JSON) ---")
+        debug_lines.append(body.decode("utf-8", errors="replace"))
+
+        debug_output = "\n".join(debug_lines)
+
+        if config.print_payloads:
+            print(debug_output)
+
+        write_debug_log(config, debug_output)
+
+        if config.save_enabled:
+            file_path = config.save_dir / f"{config.log_prefix}_{kind}.otlp"
+            timestamp = datetime.now(timezone.utc).isoformat()
+            with file_path.open("ab") as f:
+                f.write(f"# ---- Received: {timestamp} ----\n".encode())
+                for h, v in header_values.items():
+                    f.write(f"# ---- {h}: {v} ----\n".encode())
+                f.write(body + b"\n\n")
+
+        print(f"config.forward_enabled: {config.forward_enabled}, config.otlp_server: {config.otlp_server}")
+
+        # Forward OTLP to OTLP_SERVER
+        if config.forward_enabled and config.otlp_server:
+
+            # OPTION B: Print before forwarding
+            print(f"[APM Proxy] Forwarding OTLP /v1/{kind} → {config.otlp_server}/v1/{kind}")
+
+            async with httpx.AsyncClient(trust_env=True) as client:
+                headers = {}
+                if config.apm_token:
+                    headers["Authorization"] = f"ApiKey {config.apm_token}"
+
+                resp = await client.post(
+                    f"{config.otlp_server}/v1/{kind}",
+                    content=body,
                     headers=headers,
                 )
                 return Response(
